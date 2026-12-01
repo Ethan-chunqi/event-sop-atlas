@@ -31,8 +31,10 @@
   const total = Array.from(meta.values()).reduce((sum,{s})=>sum+s.tasks.length,0);
   let view='map', activeBranch=null, routes=false, atlas=false, pendingOnly=false;
   let resizeObserver=null;
+  let disposeProgressMap=null;
+  let phaseOverview=false;
   const sym=id=>'<svg class="map-svg" viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';
-  const colors=id=>{const [ink,tint,line]=palette[id];return '--ink:'+ink+';--tint:'+tint+';--line:'+line};
+  const colors=id=>{const [ink,tint,line]=palette[id]||palette.all;return '--ink:'+ink+';--tint:'+tint+';--line:'+line};
   const number=n=>String(n).padStart(2,'0');
   const branchById=id=>branches.find(b=>b.id===id);
   function el(tag,cls,txt){
@@ -49,22 +51,25 @@
   }
   function themed(n,id){n.style.cssText+=';'+colors(id);return n}
   function setDrawer(open){document.body.classList.toggle('sidebar-open',open);$('mobileNavButton').setAttribute('aria-expanded',String(open))}
-  function openBranch(id){activeBranch=id;routes=false;setDrawer(false);draw()}
-  function overview(){activeBranch=null;routes=false;atlas=false;setDrawer(false);draw()}
+  function openBranch(id){activeBranch=id;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw()}
+  function overview(){activeBranch=null;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw()}
   function countStage(s){return s.tasks.reduce((n,_,i)=>n+Number(panels.isDone(s.id,i)),0)}
   function countBranch(b){return b.stages.reduce((n,s)=>n+countStage(s),0)}
   function nav(){
     const root=$('branchNav');root.replaceChildren();
-    function add(id,title,active,fn){
+    function add(id,title,active,fn,count){
       const b=themed(btn(id==='all'?'side-overview':'',undefined,fn),id);
       b.innerHTML='<span class="side-symbol">'+sym(id)+'</span>';
       b.append(el('span','branch-name',title));
-      if(id==='all')b.append(el('span','nav-total',title==='执行主流程'?'5':'8'));
+      if(count!==undefined)b.append(el('span','nav-total',String(count)));
       if(active){b.classList.add('is-active');b.setAttribute('aria-current','page')}
       root.append(b);
     }
-    add('all','执行主流程',!activeBranch&&!atlas,overview);
-    if(view==='map')add('all','分支脑图',!activeBranch&&atlas,()=>{activeBranch=null;atlas=true;routes=false;setDrawer(false);draw()});
+    add('all',view==='map'?'执行脑图':'全部环节',!activeBranch&&!atlas&&!phaseOverview,overview,meta.size);
+    if(view==='map'){
+      add('flow','阶段速览',phaseOverview,()=>{activeBranch=null;atlas=false;routes=false;phaseOverview=true;setDrawer(false);draw()},phases.length);
+      add('all','分支索引',!activeBranch&&atlas,()=>{activeBranch=null;atlas=true;phaseOverview=false;routes=false;setDrawer(false);draw()},branches.length);
+    }
     branches.forEach(b=>add(b.id,b.title,activeBranch===b.id,()=>openBranch(b.id)));
   }
   function sync(){
@@ -193,19 +198,6 @@
     const bar=el('div','canvas-head'),status=el('div','map-context');
     status.innerHTML=sym(activeBranch?activeBranch:routes?'flow':'all');status.append(el('b',null,name),el('span','context-count',caption));bar.append(status);
     const sw=btn('route-switch',undefined,action);sw.innerHTML=sym(activeBranch||routes?'all':'flow');sw.append(document.createTextNode(activeBranch||routes?'返回总图':'交接链路'));sw.setAttribute('aria-pressed',String(pressed));bar.append(sw);map.append(bar);
-  }
-  function drawBranch(){
-    const b=branchById(activeBranch);maphead('分支链路','3 个环节',overview);
-    const board=el('div','scroll-board'),head=el('div','focus-head'),icon=themed(el('span','focus-icon'),b.id);icon.innerHTML=sym(b.id);
-    const copy=el('div');copy.append(el('h2',null,b.title),el('p',null,b.summary));head.append(icon,copy);board.append(head);
-    const chain=el('div','focus-chain');
-    b.stages.forEach((s,i)=>{
-      const card=themed(el('article','focus-stage'),b.id);card.classList.toggle('linked',Boolean(b.stages[i+1] && s.next.includes(b.stages[i+1].id)));card.append(el('span','focus-order','环节 '+number(i+1)));
-      const t=btn('text-button stage-link',s.title,()=>panels.openStage(s.id));card.append(t);
-      s.tasks.forEach((_,j)=>card.append(taskLabel(s,j)));
-      const out=el('p','deliver');out.append(el('b',null,'交付'),document.createTextNode(s.output));
-      card.append(out,btn('text-button more-link','查看上下游',()=>panels.openStage(s.id)));chain.append(card);
-    });board.append(chain);map.append(board);
   }
   function drawRoutes(){
     maphead('跨组交接','交付顺序',overview,true);
@@ -352,17 +344,18 @@
   }
   function draw(){
     resizeObserver?.disconnect();resizeObserver=null;
+    disposeProgressMap?.();disposeProgressMap=null;
     $('navMap').setAttribute('aria-pressed',String(view==='map'));$('navList').setAttribute('aria-pressed',String(view==='list'));
-    $('mainTitle').textContent=view==='list'?'活动执行清单':activeBranch?branchById(activeBranch).title+'链路':routes?'跨组交接链路':atlas?'活动分支脑图':'活动执行流程图';
-    $('mainSubtitle').textContent=view==='map'?(atlas||activeBranch?'点击节点查看动作、交付物和上下游。':'先定方案，再分线推进。沿箭头查看前后顺序，点击节点查看工作单。'):'按流程逐项勾选，进度保存在当前浏览器的执行本中。';
+    $('mainTitle').textContent=view==='list'?'活动执行清单':activeBranch?branchById(activeBranch).title+'链路':routes?'跨组交接链路':atlas?'工作分支索引':phaseOverview?'活动阶段速览':'活动执行脑图';
+    $('mainSubtitle').textContent=view==='map'?(atlas||activeBranch?'点击节点查看动作、交付物和上下游。':(phaseOverview?'沿箭头查看五个阶段及各自的交付物。':'从方案起步，沿连线逐层展开。点「工作单」查看动作和交付物。')):'按流程逐项勾选，进度保存在当前浏览器的执行本中。';
     nav();map.hidden=view!=='map';list.hidden=view!=='list';map.replaceChildren();
     if(view==='list'){drawList();list.scrollTop=0}
-    else if(activeBranch)drawBranch();
     else if(routes)drawRoutes();
     else if(atlas)drawGraph();
-    else drawSequence();
+    else if(phaseOverview)drawSequence();
+    else disposeProgressMap=window.SOPProgressMap.mount(map,{branches,openStage:id=>panels.openStage(id),focusBranchId:activeBranch});
   }
-  $('navMap').addEventListener('click',()=>{view='map';draw()});$('navList').addEventListener('click',()=>{view='list';atlas=false;routes=false;draw()});
+  $('navMap').addEventListener('click',()=>{view='map';draw()});$('navList').addEventListener('click',()=>{view='list';atlas=false;routes=false;phaseOverview=false;draw()});
   $('searchButton').addEventListener('click',()=>panels.search());
   $('projectButton').addEventListener('click',()=>{setDrawer(false);panels.projects()});
   $('newProjectButton').addEventListener('click',()=>panels.newProject());
