@@ -331,3 +331,9 @@
   .pg-node.pg-appearing{animation:pg-reveal-node .16s ease-out .06s backwards}
   .pg-vertical{--pg-enter-x:0;--pg-enter-y:-3px}
 }
+
+.pg-layer-name,.pg-kind-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-layer-num{flex:none}
+.pg-with-contact{width:100%;justify-content:space-between}
+.pg-contact-label{flex:none;font-weight:600;white-space:nowrap}
+.pg-vertical .pg-with-contact .pg-kind-label{display:none}

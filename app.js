@@ -1,6 +1,12 @@
 (() => {
   'use strict';
-  const branches = window.SOP_BRANCHES;
+  const sideBranches=window.SOP_BRANCHES.map(b=>({...b,scopeLabel:'自办边会'}));
+  const hostBranches=window.SOP_HOST_BRANCHES.map(b=>({...b,scopeLabel:'主办方活动'}));
+  const allBranches=[...sideBranches,...hostBranches];
+  const paths=window.SOP_HOST_PATHS;
+  const scopeTitles={side:'自办边会',attend:'主办方活动 · 仅参会',sponsor:'主办方活动 · 赞助无展台',booth:'主办方活动 · 赞助有展台'};
+  const scopeThemes={'host-plan':'plan','host-attend':'guest','host-sponsor':'sponsor','host-booth':'material','host-run':'onsite'};
+  let scope=null, branches=[], focusStageId=null;
   const panels = window.SOPPanels;
   const $ = id => document.getElementById(id);
   const map = $('mapView'), list = $('listView');
@@ -27,14 +33,13 @@
     close:['#587744','#edf3e2','#b6cda0']
   };
   const meta = new Map();
-  branches.forEach(b=>b.stages.forEach((s,i)=>meta.set(s.id,{s,b,i})));
-  const total = Array.from(meta.values()).reduce((sum,{s})=>sum+s.tasks.length,0);
+  allBranches.forEach(b=>b.stages.forEach((s,i)=>meta.set(s.id,{s,b,i})));
   let view='map', activeBranch=null, routes=false, atlas=false, pendingOnly=false;
   let resizeObserver=null;
   let disposeProgressMap=null;
   let phaseOverview=false;
-  const sym=id=>'<svg class="map-svg" viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';
-  const colors=id=>{const [ink,tint,line]=palette[id]||palette.all;return '--ink:'+ink+';--tint:'+tint+';--line:'+line};
+  const sym=id=>'<svg class="map-svg" viewBox="0 0 24 24" aria-hidden="true">'+(icons[scopeThemes[id]||id]||icons.all)+'</svg>';
+  const colors=id=>{const [ink,tint,line]=palette[scopeThemes[id]||id]||palette.all;return '--ink:'+ink+';--tint:'+tint+';--line:'+line};
   const number=n=>String(n).padStart(2,'0');
   const branchById=id=>branches.find(b=>b.id===id);
   function el(tag,cls,txt){
@@ -51,8 +56,32 @@
   }
   function themed(n,id){n.style.cssText+=';'+colors(id);return n}
   function setDrawer(open){document.body.classList.toggle('sidebar-open',open);$('mobileNavButton').setAttribute('aria-expanded',String(open))}
-  function openBranch(id){activeBranch=id;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw()}
-  function overview(){activeBranch=null;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw()}
+  function openBranch(id,stageId=null){focusStageId=stageId;activeBranch=id;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw()}
+  function overview(){focusStageId=null;activeBranch=null;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw()}
+  function applyScope(key){
+    scope=Object.hasOwn(scopeTitles,key)?key:null;
+    if(scope==='side')branches=sideBranches;
+    else if(scope){
+      const included=new Set(paths[scope]);
+      branches=hostBranches.map(b=>({...b,stages:b.stages.filter(s=>included.has(s.id)).map(s=>({
+        ...s,needs:s.needs.filter(id=>included.has(id)),next:s.next.filter(id=>included.has(id))
+      }))})).filter(b=>b.stages.length);
+    }else branches=[];
+    panels.setScope({branches:scope?branches:allBranches,contextLabel:scopeTitles[scope]||''});
+  }
+  function chooseScope(key,stageId=null){
+    applyScope(key);
+    const hash=scope?'#'+scope:'';
+    if(location.hash!==hash)history.pushState(null,'',location.pathname+location.search+hash);
+    view='map';activeBranch=stageId?meta.get(stageId)?.b.id||null:null;
+    focusStageId=stageId;routes=false;atlas=false;phaseOverview=false;setDrawer(false);draw();sync();
+  }
+  function locateStage(branchId,id){
+    const possible=meta.get(id)?.b.scopeLabel==='自办边会'?['side']:Object.keys(paths).filter(k=>paths[k].includes(id));
+    if(!possible.length)return;
+    const key=possible.includes(scope)?scope:possible[0];
+    chooseScope(key,id);
+  }
   function countStage(s){return s.tasks.reduce((n,_,i)=>n+Number(panels.isDone(s.id,i)),0)}
   function countBranch(b){return b.stages.reduce((n,s)=>n+countStage(s),0)}
   function nav(){
@@ -65,17 +94,33 @@
       if(active){b.classList.add('is-active');b.setAttribute('aria-current','page')}
       root.append(b);
     }
-    add('all',view==='map'?'执行脑图':'全部环节',!activeBranch&&!atlas&&!phaseOverview,overview,meta.size);
-    if(view==='map'){
+    add('all','活动总图',!scope,()=>chooseScope(null));
+    if(!scope){
+      root.append(el('p','route-nav-caption','参加主办方活动'));
+      add('guest','仅参会',false,()=>chooseScope('attend'));
+      add('sponsor','赞助 · 无展台',false,()=>chooseScope('sponsor'));
+      add('material','赞助 · 有展台',false,()=>chooseScope('booth'));
+      root.append(el('p','route-nav-caption','自己办活动'));
+      add('plan','自办边会',false,()=>chooseScope('side'));
+      return;
+    }
+    root.append(el('p','route-nav-caption',scopeTitles[scope]));
+    add('all',view==='map'?'本路线脑图':'本路线清单',!activeBranch&&!atlas&&!phaseOverview,overview,branches.reduce((n,b)=>n+b.stages.length,0));
+    if(view==='map'&&scope==='side'){
       add('flow','阶段速览',phaseOverview,()=>{activeBranch=null;atlas=false;routes=false;phaseOverview=true;setDrawer(false);draw()},phases.length);
       add('all','分支索引',!activeBranch&&atlas,()=>{activeBranch=null;atlas=true;phaseOverview=false;routes=false;setDrawer(false);draw()},branches.length);
     }
     branches.forEach(b=>add(b.id,b.title,activeBranch===b.id,()=>openBranch(b.id)));
   }
   function sync(){
-    const done=branches.reduce((n,b)=>n+countBranch(b),0);
-    const pct=Math.round(100*done/total);
-    $('progressFill').style.width=pct+'%';$('progressText').textContent=done+' / '+total+' · '+pct+'%';
+    const range=scope?branches:allBranches;
+    const done=range.reduce((n,b)=>n+countBranch(b),0);
+    const total=range.reduce((n,b)=>n+b.stages.reduce((t,stage)=>t+stage.tasks.length,0),0);
+    const pct=total?Math.round(100*done/total):0;
+    $('progressCaption').textContent=scope?'本路线进度':'执行本记录';
+    $('progressFill').parentElement.hidden=!scope;
+    $('progressFill').style.width=pct+'%';
+    $('progressText').textContent=scope?done+' / '+total+' · '+pct+'%':'已勾选 '+done+' 项';
     $('projectName').textContent=panels.projectName();
     document.querySelectorAll('input[data-stage]').forEach(n=>{n.checked=panels.isDone(n.dataset.stage,Number(n.dataset.index))});
     document.querySelectorAll('[data-progress-stage]').forEach(n=>{
@@ -173,11 +218,11 @@
 
   function drawList(){
     list.replaceChildren();const toolbar=el('div','book-toolbar');
-    toolbar.append(el('strong',null,(activeBranch?branchById(activeBranch).title:'五个执行阶段')+' · 执行动作'));
+    toolbar.append(el('strong',null,(activeBranch?branchById(activeBranch).title:scopeTitles[scope])+' · 执行动作'));
     const filter=el('label'),input=el('input');input.type='checkbox';input.checked=pendingOnly;
     input.addEventListener('change',()=>{pendingOnly=input.checked;drawList()});filter.append(input,el('span',null,'只看未完成'));toolbar.append(filter);list.append(toolbar);
     let visible=0;
-    const groups=activeBranch?[branchById(activeBranch)]:phases.map((p,i)=>({
+    const groups=activeBranch?[branchById(activeBranch)]:scope!=='side'?branches:phases.map((p,i)=>({
       id:['plan','sponsor','material','onsite','close'][i], title:number(i+1)+' · '+p.title,
       stages:p.lanes.flatMap(([,ids])=>ids).concat(p.merge?[p.merge]:[]).map(id=>meta.get(id).s)
     }));
@@ -231,7 +276,7 @@
     });return {W,H,root,groups,narrow};
   }
   function drawGraph(){
-    maphead('分支脑图',branches.length+' 个分支 · '+meta.size+' 个环节',()=>{routes=true;draw()});
+    maphead('分支脑图',branches.length+' 个分支 · '+branches.reduce((n,b)=>n+b.stages.length,0)+' 个环节',()=>{routes=true;draw()});
     const vp=el('div','map-viewport'),world=el('div','map-world');
     vp.tabIndex=0;vp.setAttribute('aria-label','可拖动脑图，方向键平移，加减键缩放。');vp.append(world);map.append(vp);
     const controls=el('div','canvas-controls'),pct=el('output');
@@ -346,22 +391,35 @@
     resizeObserver?.disconnect();resizeObserver=null;
     disposeProgressMap?.();disposeProgressMap=null;
     $('navMap').setAttribute('aria-pressed',String(view==='map'));$('navList').setAttribute('aria-pressed',String(view==='list'));
-    $('mainTitle').textContent=view==='list'?'活动执行清单':activeBranch?branchById(activeBranch).title+'链路':routes?'跨组交接链路':atlas?'工作分支索引':phaseOverview?'活动阶段速览':'活动执行脑图';
-    $('mainSubtitle').textContent=view==='map'?(atlas||activeBranch?'点击节点查看动作、交付物和上下游。':(phaseOverview?'沿箭头查看五个阶段及各自的交付物。':'从方案起步，沿连线逐层展开。点「工作单」查看动作和交付物。')):'按流程逐项勾选，进度保存在当前浏览器的执行本中。';
+    $('backToRoutes').hidden=!scope;
+    $('backToRoutes').parentElement.classList.toggle('has-back-link',Boolean(scope));
+    $('workspaceViews').hidden=!scope;
+    const scopeTitle=scopeTitles[scope];
+    $('mainTitle').textContent=!scope?'活动路线脑图':view==='list'?scopeTitle+'清单':activeBranch?branchById(activeBranch).title+'链路':routes?'跨组交接链路':atlas?'工作分支索引':phaseOverview?'边会阶段速览':scopeTitle;
+    $('mainSubtitle').textContent=!scope?'先选参加主办方活动或自办边会，再沿分支进入对应工作单。':view==='list'?'按当前路线勾选，进度保存在本机浏览器。':phaseOverview?'沿箭头查看边会五个阶段的交付物。':'沿线展开下一步，点「工作单」查看事项、对接人和交付物。';
     nav();map.hidden=view!=='map';list.hidden=view!=='list';map.replaceChildren();
-    if(view==='list'){drawList();list.scrollTop=0}
+    if(!scope)disposeProgressMap=window.SOPRouteMap.mount(map,chooseScope,id=>meta.get(id)?.s.contacts);
+    else if(view==='list'){drawList();list.scrollTop=0}
     else if(routes)drawRoutes();
     else if(atlas)drawGraph();
     else if(phaseOverview)drawSequence();
-    else disposeProgressMap=window.SOPProgressMap.mount(map,{branches,openStage:id=>panels.openStage(id),focusBranchId:activeBranch});
+    else disposeProgressMap=window.SOPProgressMap.mount(map,{branches,openStage:id=>panels.openStage(id),focusBranchId:activeBranch,focusStageId});
   }
   $('navMap').addEventListener('click',()=>{view='map';draw()});$('navList').addEventListener('click',()=>{view='list';atlas=false;routes=false;phaseOverview=false;draw()});
+  $('backToRoutes').addEventListener('click',()=>chooseScope(null));
+  $('contactsButton').addEventListener('click',()=>panels.contacts());
   $('searchButton').addEventListener('click',()=>panels.search());
   $('projectButton').addEventListener('click',()=>{setDrawer(false);panels.projects()});
   $('newProjectButton').addEventListener('click',()=>panels.newProject());
   $('mobileNavButton').addEventListener('click',()=>setDrawer(!document.body.classList.contains('sidebar-open')));
   $('sidebarScrim').addEventListener('click',()=>setDrawer(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false);if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();panels.search()}});
-  panels.init({branches,onChange:sync,openBranch:id=>{view='map';openBranch(id)}});
-  draw();sync();
+  panels.init({branches:allBranches,onChange:sync,openBranch:locateStage});
+  function fromAddress(){
+    applyScope(location.hash.slice(1));
+    view='map';activeBranch=null;focusStageId=null;routes=false;atlas=false;phaseOverview=false;setDrawer(false);
+    draw();sync();
+  }
+  window.addEventListener('hashchange',fromAddress);
+  fromAddress();
 })();

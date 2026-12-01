@@ -3,6 +3,8 @@
   const storageKey = 'event-sop-atlas.books.v1';
   const templateName = '通用模板';
   const nodes = new Map();
+  const scopeNodes = new Map();
+  let scopeLabel = '';
   let root, changed, locate, dialog, restoreFocus, updatePanel;
   let storageAvailable = true;
   let books = [], activeId = null;
@@ -108,19 +110,38 @@
     box.append(el('h3', '', title));
     return box;
   }
+  function stageContacts(stage) {
+    return (stage.contacts || []).map(([duty, person]) => {
+      const names = Array.isArray(person) ? person : [person];
+      return { duty, names, label: names.join(' 或 ') };
+    });
+  }
+  function branchLabel(b) {
+    return b.scopeLabel ? b.scopeLabel + ' · ' + b.title : b.title;
+  }
   function locateNode(id) {
-    const target = nodes.get(id);
+    const target = scopeNodes.get(id) || nodes.get(id);
     if (!target) return;
     locate(target.b.id, id);
     openStage(id);
   }
   function openStage(id) {
-    const item = nodes.get(id);
+    const item = scopeNodes.get(id);
     if (!item) return;
     const { s, b, i } = item;
-    const body = panel('stage', s.title, b.title + '  /  步骤 ' + String(i + 1).padStart(2, '0'));
+    const body = panel('stage', s.title, [scopeLabel || b.scopeLabel, b.title, '步骤 ' + String(i + 1).padStart(2, '0')].filter(Boolean).join(' / '));
     const meta = el('div', 'sop-role');
     meta.append(el('span', '', '负责角色'), el('strong', '', s.owner));
+    body.append(meta);
+    if (s.contacts?.length) {
+      const contactBlock = section('事项与对接人');
+      const pairs = el('dl', 'sop-contact-pairs');
+      for (const { duty, label } of stageContacts(s)) {
+        pairs.append(el('dt', '', duty), el('dd', '', label));
+      }
+      contactBlock.append(pairs);
+      body.append(contactBlock);
+    }
     const work = section('执行动作');
     const count = el('span', 'sop-count');
     work.firstChild.append(count);
@@ -134,9 +155,9 @@
     });
     const output = section('交付物');
     output.append(el('p', 'sop-output', s.output));
-    body.append(meta, work, output);
+    body.append(work, output);
     for (const [label, ids] of [['上游节点', item.needs], ['下游节点', item.next]]) {
-      const connected = (ids || []).map(key => nodes.get(key)).filter(Boolean);
+      const connected = (ids || []).map(key => scopeNodes.get(key)).filter(Boolean);
       if (!connected.length) continue;
       const links = section(label), chips = el('div', 'sop-chips');
       connected.forEach(({ b: dest, s: node }) => {
@@ -158,8 +179,8 @@
   function search() {
     const body = panel('search', '搜索节点');
     const input = el('input', 'sop-field');
-    input.type = 'search'; input.placeholder = '输入节点、动作或交付物';
-    input.setAttribute('aria-label', '搜索节点、动作或交付物');
+    input.type = 'search'; input.placeholder = '搜节点、动作、交付物或对接人';
+    input.setAttribute('aria-label', '搜索节点、动作、交付物或对接人');
     const count = el('p', 'sop-search-count');
     count.setAttribute('aria-live', 'polite');
     const list = el('div', 'sop-results');
@@ -177,11 +198,15 @@
       const tokens = input.value.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
       results = []; selected = -1; list.replaceChildren();
       nodes.forEach(({ b, s }) => {
-        const fields = [s.title, b.title, s.output, ...s.tasks];
+        const assignments = stageContacts(s).map(({ duty, label }) => duty + ' · ' + label);
+        const fields = [s.title, branchLabel(b), s.output, ...s.tasks, ...assignments];
         if (!tokens.every(q => fields.some(field => field.toLocaleLowerCase().includes(q)))) return;
         const row = btn('sop-result', '', () => locateNode(s.id));
         const words = el('span');
-        words.append(el('strong', '', s.title), el('small', '', b.title + ' · ' + (s.tasks.find(t => tokens.some(q => t.toLocaleLowerCase().includes(q))) || s.output)));
+        const matches = text => tokens.some(q => text.toLocaleLowerCase().includes(q));
+        const contactMatches = assignments.filter(matches).join(' / ');
+        const detail = contactMatches || s.tasks.find(matches) || s.output;
+        words.append(el('strong', '', s.title), el('small', '', branchLabel(b) + ' · ' + detail));
         row.append(words, el('i', '', '↗'));
         list.append(row); results.push(row);
       });
@@ -202,6 +227,32 @@
       }
     });
     render(); input.focus();
+  }
+  function contacts() {
+    const body = panel('contacts', '工作对接人');
+    const people = new Map();
+    nodes.forEach(({ b, s }) => {
+      for (const { duty, names, label } of stageContacts(s)) {
+        for (const name of names) {
+          if (!people.has(name)) people.set(name, new Map());
+          const stages = people.get(name);
+          if (!stages.has(s.id)) stages.set(s.id, { b, s, duties: [] });
+          stages.get(s.id).duties.push(names.length > 1 ? duty + '（' + label + '）' : duty);
+        }
+      }
+    });
+    for (const [name, stages] of people) {
+      const group = section(name);
+      const links = el('div', 'sop-chips');
+      for (const { b, s, duties } of stages.values()) {
+        const link = btn('sop-contact-stage', '', () => locateNode(s.id));
+        link.append(el('strong', '', duties.join('、')), el('small', '', branchLabel(b) + ' · ' + s.title));
+        links.append(link);
+      }
+      group.append(links);
+      body.append(group);
+    }
+    if (!people.size) body.append(el('p', 'sop-storage-note', '尚未填写工作对接人。'));
   }
   function projects() {
     const body = panel('books', '选择执行本');
@@ -245,22 +296,32 @@
     });
     form.append(label, input, hint, add); body.append(form); input.focus(); input.select();
   }
+  function setScope({ branches, contextLabel = '' }) {
+    scopeLabel = contextLabel;
+    scopeNodes.clear();
+    branches.forEach(b => b.stages.forEach((s, i) => {
+      if (!scopeNodes.has(s.id)) scopeNodes.set(s.id, { b, s, i, needs: [], next: [] });
+    }));
+    function connect(from, to) {
+      const src = scopeNodes.get(from), dest = scopeNodes.get(to);
+      if (!src || !dest || from === to || src.next.includes(to)) return;
+      src.next.push(to);
+      dest.needs.push(from);
+    }
+    scopeNodes.forEach(({ s }) => {
+      (s.needs || []).forEach(id => connect(id, s.id));
+      (s.next || []).forEach(id => connect(s.id, id));
+    });
+  }
   function init(options) {
     root = document.getElementById('overlayRoot');
     changed = options.onChange;
     locate = options.openBranch;
     nodes.clear();
-    options.branches.forEach(b => b.stages.forEach((s, i) => nodes.set(s.id, { b, s, i, needs: [], next: [] })));
-    function connect(from, to) {
-      const src = nodes.get(from), dest = nodes.get(to);
-      if (!src || !dest || from === to || src.next.includes(to)) return;
-      src.next.push(to);
-      dest.needs.push(from);
-    }
-    nodes.forEach(({ s }) => {
-      (s.needs || []).forEach(id => connect(id, s.id));
-      (s.next || []).forEach(id => connect(s.id, id));
-    });
+    options.branches.forEach(b => b.stages.forEach(s => {
+      if (!nodes.has(s.id)) nodes.set(s.id, { b, s });
+    }));
+    setScope(options);
     loadBooks();
     window.addEventListener('storage', e => {
       if (e.key === storageKey || e.key === null) {
@@ -268,5 +329,5 @@
       }
     });
   }
-  window.SOPPanels = { init, openStage, search, projects, newProject, isDone, toggle, projectName };
+  window.SOPPanels = { init, setScope, openStage, search, contacts, projects, newProject, isDone, toggle, projectName };
 })();

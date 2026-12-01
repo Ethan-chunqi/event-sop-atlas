@@ -5,17 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="可复用的活动执行脑图，按先后顺序查看活动立项、赞助、物料与现场交付。">
-  <title>活动执行脑图 · 活动工作台</title>
+  <title>活动路线脑图 · 活动工作台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23065353'/%3E%3Cpath d='M13 13h14v14H13z' fill='none' stroke='%23a6e4d7' stroke-width='2'/%3E%3Cg fill='white'%3E%3Ccircle cx='13' cy='13' r='4'/%3E%3Ccircle cx='27' cy='13' r='4'/%3E%3Ccircle cx='13' cy='27' r='4'/%3E%3C/g%3E%3Ccircle cx='27' cy='27' r='4' fill='%237ae3c4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="shell.css?v=routes2">
+  <link rel="stylesheet" href="route-map.css?v=routes2">
   <link rel="stylesheet" href="map.css">
-  <link rel="stylesheet" href="panels.css">
+  <link rel="stylesheet" href="panels.css?v=routes2">
   <link rel="stylesheet" href="sequence.css">
-  <link rel="stylesheet" href="progressive.css?v=layers1">
+  <link rel="stylesheet" href="progressive.css?v=routes2">
 </head>
 <body>
   <svg class="shell-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="ws-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="ws-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2c0-3 3-5 6-5s6 2 6 5v2M16 5.5a3 3 0 0 1 0 5.8m.5 2.6c2.6.5 4.2 2.3 4.2 4.6V20"/></symbol>
     <symbol id="ws-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 4.7 4.7"/></symbol>
     <symbol id="ws-folder" viewBox="0 0 24 24"><path d="M3.5 8V6.5c0-1 .8-1.7 1.7-1.7h4.4l2 2h7.2c1 0 1.8.8 1.8 1.8v9c0 1-.8 1.7-1.8 1.7H5.2c-.9 0-1.7-.7-1.7-1.7z"/></symbol>
     <symbol id="ws-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
@@ -43,9 +45,12 @@
         <nav class="workspace-crumb" aria-label="面包屑">
           <span>工作空间</span><span aria-hidden="true" class="workspace-crumb-slash">/</span><strong>活动 SOP</strong>
         </nav>
-        <button type="button" id="searchButton" class="workspace-search" aria-label="搜索节点">
-          <svg class="ws-icon" aria-hidden="true"><use href="#ws-search"/></svg><span>搜索节点</span>
+        <div class="directory-actions">
+          <button type="button" id="contactsButton" class="directory-button"><svg class="ws-icon" aria-hidden="true"><use href="#ws-team"/></svg>找对接人</button>
+        <button type="button" id="searchButton" class="workspace-search" aria-label="搜索节点或人名">
+          <svg class="ws-icon" aria-hidden="true"><use href="#ws-search"/></svg><span>搜索节点或人名</span>
         </button>
+        </div>
       </div>
     </header>
     <div class="workspace-body">
@@ -65,7 +70,7 @@
           </nav>
         </div>
         <div class="workspace-progress" aria-label="当前执行进度">
-          <div class="workspace-progress-line"><span>执行进度</span><span id="progressText">0%</span></div>
+          <div class="workspace-progress-line"><span id="progressCaption">执行本记录</span><span id="progressText">0%</span></div>
           <div class="workspace-progress-track" aria-hidden="true"><div id="progressFill"></div></div>
         </div>
       </aside>
@@ -73,11 +78,12 @@
       <main class="workspace-main">
         <header class="workspace-heading">
           <div class="workspace-title-group">
-            <h1 id="mainTitle" tabindex="-1">活动执行脑图</h1>
-            <p id="mainSubtitle">从方案起步，沿连线逐层展开。点「工作单」查看动作和交付物。</p>
+            <button type="button" id="backToRoutes" class="route-back" hidden>‹ 返回活动总图</button>
+            <h1 id="mainTitle" tabindex="-1">活动路线脑图</h1>
+            <p id="mainSubtitle">先选参加主办方活动或自办边会，再沿分支进入对应工作单。</p>
           </div>
           <div class="workspace-actions">
-            <div class="workspace-views" role="group" aria-label="工作区视图">
+            <div id="workspaceViews" hidden class="workspace-views" role="group" aria-label="工作区视图">
               <button type="button" id="navMap" data-view="map" aria-pressed="true"><svg class="ws-icon" aria-hidden="true"><use href="#ws-map"/></svg>脑图</button>
               <button type="button" id="navList" data-view="list" aria-pressed="false"><svg class="ws-icon" aria-hidden="true"><use href="#ws-list"/></svg>清单</button>
             </div>
@@ -90,9 +96,11 @@
     </div>
   </div>
   <div id="overlayRoot"></div>
-  <script defer src="data.js"></script>
-  <script defer src="panels.js"></script>
-  <script defer src="progressive.js?v=layers1"></script>
-  <script defer src="app.js?v=layers1"></script>
+  <script defer src="data.js?v=routes2"></script>
+  <script defer src="organizer.js?v=routes2"></script>
+  <script defer src="route-map.js?v=routes2"></script>
+  <script defer src="panels.js?v=routes2"></script>
+  <script defer src="progressive.js?v=routes2"></script>
+  <script defer src="app.js?v=routes2"></script>
 </body>
 </html>

@@ -49,6 +49,22 @@
 .sop-link {display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: baseline; gap: 10px; width: 100%; padding: 11px 12px; background: white; border: 1px solid var(--sop-line); border-radius: 8px; text-align: start; color: var(--sop-ink); font-size: 13px; font-weight: 570}
 .sop-link small,.sop-link b,.sop-result i {font-size: 11px; color: var(--sop-muted); font-weight: 500; font-style: normal}
 .sop-link b,.sop-result i {font-size: 16px; align-self: center}
+.sop-contact-pairs {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
+  gap: 8px 16px; margin: 0; padding: 12px 14px; border-radius: 9px;
+  background: #f1f7f3; font-size: 14px; line-height: 1.5;
+}
+.sop-contact-pairs dt,.sop-contact-pairs dd {margin: 0; overflow-wrap: anywhere}
+.sop-contact-pairs dd {color: var(--sop-green); font-weight: 650}
+.sop-contacts .sop-section:first-child {margin-top: 0}
+.sop-contact-stage {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 3px 12px; padding: 10px 12px; width: 100%; text-align: start; color: var(--sop-ink);
+  border: 1px solid var(--sop-line); border-radius: 8px; background: #fff;
+}
+.sop-contact-stage:hover {background: #f0f7f3}
+.sop-contact-stage strong {font-size: 14px; font-weight: 600}
+.sop-contact-stage small {color: var(--sop-muted); font-size: 12px}
 .sop-storage-note {margin: 22px 0 0; font-size: 12px; line-height: 1.75; color: var(--sop-muted)}
 .sop-field {display: block; width: 100%; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; color: var(--sop-ink); background: white; border: 1px solid #aebdb6; border-radius: 8px; font-size: 15px}
 .sop-search .sop-pbody {display: flex; flex-direction: column; overflow: hidden}

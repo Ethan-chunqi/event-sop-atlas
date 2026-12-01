@@ -8,10 +8,13 @@
     plan: ['#19665d','#e4f4ed','#71b09c'], sponsor: ['#915436','#f9eae0','#d2a185'],
     venue: ['#446b9e','#e9f0fa','#9db8db'], guest: ['#765595','#f2ebf7','#bfa6d4'],
     material: ['#866019','#fbf1d8','#cdb474'], comms: ['#2c7189','#e3f2f6','#83b8c9'],
-    onsite: ['#984b5a','#f9e9ed','#cd98a4'], close: ['#536e3f','#edf3e4','#a6bc90']
+    onsite: ['#984b5a','#f9e9ed','#cd98a4'], close: ['#536e3f','#edf3e4','#a6bc90'],
+    'host-plan': ['#19665d','#e4f4ed','#71b09c'], 'host-attend': ['#345f9a','#e8f0fb','#8facd2'],
+    'host-sponsor': ['#90562e','#fbecdd','#d9a87b'], 'host-booth': ['#4c7039','#edf5e7','#92b583'],
+    'host-run': ['#704f8a','#f3ecf7','#b49ac5']
   };
   const layers = ['起草方案','核准预算','确认启动','并行对接','落实资源','筹备就位','细化执行','制作与审核','到货交接','现场联排','开门执行','撤场留证','并行验收','归档复盘'];
-  const branchOrder=['sponsor','venue','material','comms','guest','plan','onsite','close'];
+  const branchOrder=['sponsor','venue','material','comms','guest','plan','onsite','close','host-plan','host-attend','host-sponsor','host-booth','host-run'];
   const iconPaths = {
     next:'M4 12h15m-6-6 6 6-6 6', all:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
     reset:'M4.5 9a8 8 0 1 1-.1 6M4.5 4.5V9h4.7',plus:'M12 5v14m-7-7h14',minus:'M5 12h14',
@@ -62,8 +65,9 @@
     }
     const last=points.at(-1);return out+' L '+last[0]+' '+last[1];
   }
-  function mount(container,{branches,openStage,focusBranchId}){
+  function mount(container,{branches,openStage,focusBranchId,focusStageId}){
     const {nodes,roots,depth,ranks}=model(branches);
+    const hostRoute=branches.some(b=>b.id==='host-plan');
     const expanded=new Map();
     let visible=new Set(),positions=new Map(),W=0,H=0,z=1,x=0,y=0,selected=null;
     let previousSize=null,painted=false,followingBranch=null;
@@ -100,15 +104,27 @@
         for(const [id,n] of nodes)if(depth.get(id)<4)for(const b of n.next)addEdge(id,b);
       }
     }
-    function showBranch(branchId){
+    function revealPredecessors(ids){
       const seen=new Set();
       function trace(id){
-        if(seen.has(id))return;seen.add(id);
+        if(seen.has(id))return;
+        seen.add(id);
         for(const parent of nodes.get(id).prev){addEdge(parent,id);trace(parent)}
       }
+      ids.forEach(trace);
+    }
+    function showBranch(branchId){
       const target=branches.find(b=>b.id===branchId);
-      if(!target)return null;
-      target.stages.forEach(s=>trace(s.id));return target.stages.find(s=>s.id!==roots[0])?.id||target.stages[0].id;
+      if(!target?.stages.length)return null;
+      revealPredecessors(target.stages.map(s=>s.id));
+      return target.stages.find(s=>s.id!==roots[0])?.id||target.stages[0].id;
+    }
+    function layerTitle(rank){
+      if(!hostRoute)return layers[rank]||'后续交付';
+      const items=ranks.get(rank).filter(id=>visible.has(id)).map(id=>nodes.get(id));
+      if(items.length===1)return items[0].s.title;
+      const names=[...new Set(items.map(n=>n.b.title))];
+      return names.length===1?names[0]+'并行':names.join(' · ');
     }
     function collect(){
       visible=new Set(roots);const q=[...roots];
@@ -261,7 +277,8 @@
         l.style.left=(vertical?2:box.margin+col*(box.width+box.xGap))+'px';
         l.style.top=(vertical?box.margin+col*(box.height+box.xGap)+box.height/2-9:12)+'px';
         l.style.width=(vertical?30:box.width)+'px';
-        l.append(element('span','pg-layer-num',String(rank+1).padStart(2,'0')),element('span','pg-layer-name',layers[rank]||'后续交付'));world.append(l);
+        const name=layerTitle(rank);l.title=name;
+        l.append(element('span','pg-layer-num',String(rank+1).padStart(2,'0')),element('span','pg-layer-name',name));world.append(l);
       });
       for(const [id,p] of positions){
         const {s,b,prev,next}=nodes.get(id),isExpanded=fullyExpanded(id),missing=[...prev].filter(a=>!visible.has(a));
@@ -277,8 +294,18 @@
         const main=button('pg-node-main','toggle','',()=>toggle(id));main.setAttribute('aria-label',s.title+'，'+label);
         main.title=s.title+' · '+label+(missing.length?'，另有上游：'+missing.map(a=>nodes.get(a).s.title).join('、'):'');
         if(next.size)main.setAttribute('aria-expanded',String(isExpanded));
-        const kind=element('span','pg-node-kind',b.title);
-        if(missing.length)kind.append(element('span','pg-prereq',' · 另有上游'));
+        const kind=element('span','pg-node-kind');
+        kind.append(element('span','pg-kind-label',b.title));
+        const contacts=s.contacts||[];
+        if(contacts.length){
+          const people=[...new Set(contacts.flatMap(([,names])=>names))];
+          const short=people.length===1?'找 '+people[0]:people.length+' 位对接人';
+          const full=contacts.map(([scope,names])=>scope+'：'+[names].flat().join(' 或 ')).join('，');
+          kind.classList.add('pg-with-contact');
+          kind.append(element('span','pg-contact-label',short));
+          main.title+='。'+full;
+          main.setAttribute('aria-label',s.title+'，'+full+'，'+label);
+        }else if(missing.length)kind.append(element('span','pg-prereq',' · 另有上游'));
         main.append(kind,element('strong','pg-node-title',s.title));
         const foot=element('div','pg-node-foot');
         if(next.size){
@@ -343,8 +370,12 @@
       const id=e.target.closest('[data-pg-stage]')?.dataset.pgStage;
       if(id)frameNode(id,'keyboard');
     });
-    start(!focusBranchId);let focus=null;
-    if(focusBranchId){followingBranch=focusBranchId;focus=showBranch(focusBranchId);selected=focus}
+    const stageFocus=nodes.has(focusStageId)?focusStageId:null;
+    start(!focusBranchId&&!stageFocus);
+    let focus=null;
+    if(stageFocus){revealPredecessors([stageFocus]);focus=stageFocus}
+    else if(focusBranchId){followingBranch=focusBranchId;focus=showBranch(focusBranchId)}
+    selected=focus;
     render(focus?'focus':'intro',focus);
     const observer=new ResizeObserver(()=>{
       const size=[vp.clientWidth,vp.clientHeight];if(!size[0]||!size[1])return;

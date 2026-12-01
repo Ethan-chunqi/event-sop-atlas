@@ -8,6 +8,9 @@ window.SOP_BRANCHES = [
         id: "plan-1",
         title: "拟定活动方案",
         owner: "活动负责人",
+        contacts: [
+          ["活动方案牵头", "Evan"],
+        ],
         output: "供审批的活动方案初稿",
         tasks: [
           "写明办活动的目的、目标来宾、到场理由和成功指标。",
@@ -21,11 +24,15 @@ window.SOP_BRANCHES = [
         id: "plan-2",
         title: "核定收支预算",
         owner: "项目财务",
+        contacts: [
+          ["预算申请", "Kevin"],
+          ["预算发放（财务）", "Joyce"],
+        ],
         output: "预算表与支出上限",
         tasks: [
           "分列场租、餐饮、设备、人手、物料和预备金。",
           "分开记录已落实收入与待谈赞助，算出资金缺口。",
-          "圈定可签约的支出上限、付款节点和审批人。",
+          "写明支出上限、付款节点和审批人，提交预算申请，获批后按节点申请发放。",
         ],
         needs: ["plan-1"],
         next: ["plan-3"],
@@ -34,6 +41,9 @@ window.SOP_BRANCHES = [
         id: "plan-3",
         title: "确认方案与分工",
         owner: "项目统筹",
+        contacts: [
+          ["方案统筹", "Evan"],
+        ],
         output: "已批准的执行方案、倒排表与分工表",
         tasks: [
           "请决策人批准方案与预算，记录最终范围、支出上限和版本。",
@@ -54,6 +64,9 @@ window.SOP_BRANCHES = [
         id: "sponsor-1",
         title: "设计赞助权益",
         owner: "招商负责人",
+        contacts: [
+          ["招商对接", "KAI"],
+        ],
         output: "赞助方案与权益库存表",
         tasks: [
           "列出可交付的露出位置、嘉宾名额、发言或展示机会。",
@@ -67,6 +80,9 @@ window.SOP_BRANCHES = [
         id: "sponsor-2",
         title: "筛选与约谈",
         owner: "商务对接",
+        contacts: [
+          ["拉赞助与洽谈", "KAI"],
+        ],
         output: "意向伙伴跟进表",
         tasks: [
           "按受众匹配度筛选伙伴，记录决策人、引荐人与对接人。",
@@ -80,6 +96,9 @@ window.SOP_BRANCHES = [
         id: "sponsor-3",
         title: "签约确认回款",
         owner: "商务与财务",
+        contacts: [
+          ["赞助回款", "Joyce"],
+        ],
         output: "合同、收款记录与履约清单",
         tasks: [
           "签订合作协议，列明金额、权益、双方交付日期和取消条款。",
@@ -100,6 +119,9 @@ window.SOP_BRANCHES = [
         id: "venue-1",
         title: "勘场比选",
         owner: "场地统筹",
+        contacts: [
+          ["场地比选", "Evan"],
+        ],
         output: "勘场记录与可比报价",
         tasks: [
           "走一遍入口、签到、座位和疏散路线，拍照标记瓶颈。",
@@ -113,6 +135,10 @@ window.SOP_BRANCHES = [
         id: "venue-2",
         title: "锁定场地服务",
         owner: "场地与采购",
+        contacts: [
+          ["场地预订", "Evan"],
+          ["设备供应商对接", "Rowen"],
+        ],
         output: "场地订单与供应商服务单",
         tasks: [
           "书面锁定档期、容量、使用区域、进场时段和取消规则。",
@@ -126,6 +152,10 @@ window.SOP_BRANCHES = [
         id: "venue-3",
         title: "核对进撤场",
         owner: "场务负责人",
+        contacts: [
+          ["场地方对接", "Evan"],
+          ["设备进撤场对接", "Rowen"],
+        ],
         output: "进撤场手册与点位图",
         tasks: [
           "核对搭建证与工作证的适用时段，提前报备外部人员。",
@@ -146,9 +176,12 @@ window.SOP_BRANCHES = [
         id: "guest-1",
         title: "编排邀约名单",
         owner: "嘉宾统筹",
+        contacts: [
+          ["KOL 邀约名单", "Loren"],
+        ],
         output: "分层邀约名单",
         tasks: [
-          "按嘉宾、合作伙伴和媒体分组，标注优先级与预留名额。",
+          "按嘉宾、KOL、合作伙伴和媒体分组，标注优先级与预留名额。",
           "核对姓名、称谓、语言和常用联系渠道。",
           "为每位来宾指定一名邀约人，合并重复名单。",
         ],
@@ -159,6 +192,9 @@ window.SOP_BRANCHES = [
         id: "guest-2",
         title: "确认出席安排",
         owner: "嘉宾对接",
+        contacts: [
+          ["KOL 出席确认", "Loren"],
+        ],
         output: "确认出席与需求清单",
         tasks: [
           "发送具名邀请，写明本地时段、活动地点和回复方式。",
@@ -192,6 +228,10 @@ window.SOP_BRANCHES = [
         id: "material-1",
         title: "列物料规格",
         owner: "物料统筹",
+        contacts: [
+          ["品牌物料需求", "Rowen"],
+          ["设计需求", "Nevel"],
+        ],
         output: "点位物料清单",
         tasks: [
           "按入口、签到、舞台、展位和接待区列出物料及用途。",
@@ -205,6 +245,11 @@ window.SOP_BRANCHES = [
         id: "material-2",
         title: "打样封版下单",
         owner: "设计与采购",
+        contacts: [
+          ["品牌物料核对", "Rowen"],
+          ["设计出稿", "Nevel"],
+          ["海报制作", ["Jay", "Ethan"]],
+        ],
         output: "签样记录与厂家生产包",
         tasks: [
           "逐个语言版本校对文字和标识，实测扫码与正常观看距离下的可读性。",
@@ -251,11 +296,17 @@ window.SOP_BRANCHES = [
         id: "comms-2",
         title: "分渠道发布",
         owner: "传播负责人",
+        contacts: [
+          ["宣发图设计", "Nevel"],
+          ["KOL 渠道对接", "Loren"],
+          ["官推宣发", "Jay"],
+          ["海报制作", ["Jay", "Ethan"]],
+        ],
         output: "渠道排期与发布链接",
         tasks: [
-          "备齐官号长文、合作方转发稿和移动端邀请图。",
+          "备齐官号长文、官推文案、合作方转发稿和宣发海报。",
           "核对主办称谓、已确认的赞助标识和报名入口，再交各方定稿。",
-          "协调官号、媒体和伙伴按排期发布，登记链接并同步场次变更。",
+          "协调官号、媒体、合作伙伴及参与传播的 KOL 按排期发布，登记链接并同步场次变更。",
         ],
         needs: ["comms-1", "sponsor-3"],
         next: ["comms-3"],
@@ -284,11 +335,15 @@ window.SOP_BRANCHES = [
         id: "onsite-1",
         title: "布场技术联排",
         owner: "现场总控",
+        contacts: [
+          ["现场总控与联排", "Evan"],
+          ["现场设备对接", "Rowen"],
+        ],
         output: "联排签认单与执行流程表",
         tasks: [
           "对照点位图安装物料，走查消防通道、签到台和排队空间。",
           "逐屏试播、测试话筒与离线备份，按流程表演练切换口令。",
-          "开门前拍好无遮挡的品牌点位，并让各岗回报就绪状态。",
+          "把点位与必拍镜头交给外包摄影，开门前拍好无遮挡的品牌露出，并让各岗回报就绪。",
         ],
         needs: ["venue-3", "material-3"],
         next: ["onsite-2"],
@@ -297,6 +352,9 @@ window.SOP_BRANCHES = [
         id: "onsite-2",
         title: "签到分流控场",
         owner: "前厅主管与总控",
+        contacts: [
+          ["现场总控", "Evan"],
+        ],
         output: "核销记录与现场日志",
         tasks: [
           "按名单核销发证，将临时到访和凭证异常转至侧位处理。",
@@ -309,7 +367,7 @@ window.SOP_BRANCHES = [
       {
         id: "onsite-3",
         title: "留证清场交接",
-        owner: "摄影与场务",
+        owner: "外包摄影与场务",
         output: "现场证据包与场地交接单",
         tasks: [
           "按权益清单记录现场露出、发言与互动，标记影像使用授权。",
@@ -343,6 +401,9 @@ window.SOP_BRANCHES = [
         id: "close-2",
         title: "核账结清款项",
         owner: "项目财务",
+        contacts: [
+          ["赞助尾款核对", "Joyce"],
+        ],
         output: "项目结算表与未结事项",
         tasks: [
           "对照合同、订单、加单签认和票据，逐笔核实实际支出。",
