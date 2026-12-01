@@ -1,0 +1,79 @@
+.sop-panel {
+  --sop-ink: #203733;
+  --sop-muted: #60716d;
+  --sop-green: #11675b;
+  --sop-line: #dbe4df;
+  box-sizing: border-box;
+  position: fixed;
+  width: min(520px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(80vh, 720px);
+  max-height: min(80dvh, 720px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--sop-line);
+  border-radius: 18px;
+  color: var(--sop-ink);
+  background: white;
+  box-shadow: 0 22px 75px #0d2b243a;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  flex-direction: column;
+}
+.sop-panel[open] {display: flex}
+.sop-panel::backdrop {background: #19362e40}
+.sop-stage {inset: 0 0 0 auto; width: min(448px, 100%); height: 100%; max-height: 100%; margin: 0; border-width: 0 0 0 1px; border-radius: 0;}
+.sop-phead {display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 26px 18px; border-bottom: 1px solid var(--sop-line)}
+.sop-phead h2 {margin: 0; font-size: 21px; line-height: 1.5; font-weight: 690; color: var(--sop-ink); letter-spacing: -.035em}
+.sop-stage .sop-phead {padding-top: 30px; padding-bottom: 22px}
+.sop-stage .sop-phead h2 {font-size: 24px}
+.sop-eyebrow {margin: 0 0 8px; color: var(--sop-green); font-size: 12px; font-weight: 630; letter-spacing: .035em}
+.sop-pbody {min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 26px 25px; scrollbar-width: thin;}
+.sop-panel button,.sop-panel input {font-family: inherit}
+.sop-panel button {cursor: pointer}
+.sop-close {width: 34px; height: 34px; flex: none; line-height: 1; padding: 0 0 3px; border: 1px solid var(--sop-line); color: var(--sop-muted); border-radius: 9px; font-weight: 350; font-size: 24px; background: #fff}
+.sop-close:hover,.sop-book-row:hover,.sop-result:hover,.sop-result.is-selected,.sop-link:hover {background: #f0f7f3}
+.sop-panel :is(button,input):focus-visible {outline: 2px solid #288577; outline-offset: 2px}
+.sop-role {display: flex; gap: 10px; align-items: baseline; color: var(--sop-muted); font-size: 13px}
+.sop-role strong {color: var(--sop-ink); font-weight: 600}
+.sop-section {margin: 24px 0 0}
+.sop-section h3 {display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; color: var(--sop-ink); font-size: 15px; font-weight: 650}
+.sop-count {font: 500 12px/1.4 ui-monospace,monospace; color: var(--sop-muted)}
+.sop-task {display: flex; align-items: flex-start; gap: 11px; margin: 0; padding: 11px 0; border-bottom: 1px solid #ebefec; font-size: 14px; line-height: 1.7; cursor: pointer; overflow-wrap: anywhere}
+.sop-task:last-child {border-bottom: 0}
+.sop-task input {flex: none; width: 17px; height: 17px; margin: 4px 0 0; accent-color: var(--sop-green); cursor: pointer}
+.sop-task input:checked + span {color: #6b7974; text-decoration: line-through}
+.sop-output {margin: 0; padding: 12px 14px; border: 1px solid #dcebe2; border-radius: 9px; color: #2d584a; background: #f1f7f3; font-size: 14px; line-height: 1.65}
+.sop-chips,.sop-book-list {display: grid; gap: 7px}
+.sop-link {display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: baseline; gap: 10px; width: 100%; padding: 11px 12px; background: white; border: 1px solid var(--sop-line); border-radius: 8px; text-align: start; color: var(--sop-ink); font-size: 13px; font-weight: 570}
+.sop-link small,.sop-link b,.sop-result i {font-size: 11px; color: var(--sop-muted); font-weight: 500; font-style: normal}
+.sop-link b,.sop-result i {font-size: 16px; align-self: center}
+.sop-storage-note {margin: 22px 0 0; font-size: 12px; line-height: 1.75; color: var(--sop-muted)}
+.sop-field {display: block; width: 100%; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; color: var(--sop-ink); background: white; border: 1px solid #aebdb6; border-radius: 8px; font-size: 15px}
+.sop-search .sop-pbody {display: flex; flex-direction: column; overflow: hidden}
+.sop-search .sop-field {flex: none}
+.sop-search-count {margin: 13px 1px 7px; font-size: 12px; color: var(--sop-muted); flex: none}
+.sop-results {overflow: auto; min-height: 0; scrollbar-width: thin; padding: 3px; margin: 0 -3px; overscroll-behavior: contain}
+.sop-result,.sop-book-row {display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; border-radius: 9px; padding: 11px 12px; background: white; color: var(--sop-ink); text-align: start}
+.sop-result > span,.sop-book-row > span:first-child {display: grid; gap: 5px; min-width: 0;}
+.sop-result strong,.sop-book-row strong {overflow-wrap: anywhere; font-size: 14px; font-weight: 620}
+.sop-result small,.sop-book-row small {display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--sop-muted); font-size: 12px; line-height: 1.6}
+.sop-book-row {border: 1px solid var(--sop-line)}
+.sop-book-row[aria-current] {border-color: #9dc8b6; background: #f0f7f3}
+.sop-current {flex: none; color: var(--sop-green); font-size: 12px; font-weight: 650}
+.sop-primary {padding: 10px 18px; min-height: 41px; background: #106554; color: white; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600}
+.sop-primary:hover {background: #084f42}
+.sop-book-list + .sop-primary {margin-top: 16px}
+.sop-newform label {display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600}
+.sop-newform .sop-storage-note {margin: 12px 0 21px}
+.sop-toast {position: fixed; z-index: 500; right: 16px; bottom: max(18px,env(safe-area-inset-bottom)); max-width: min(390px,calc(100vw - 32px)); box-sizing: border-box; border-radius: 10px; padding: 12px 15px; background: #163d33; color: white; box-shadow: 0 8px 24px #183c2b30; font: 500 13px/1.6 inherit; font-size: 13px; line-height: 1.6; pointer-events: none; overflow-wrap: anywhere}
+@media (max-width: 650px) {
+  .sop-panel {width: calc(100% - 20px); max-height: 88dvh; border-radius: 14px}
+  .sop-stage {width: 100%; height: auto; max-height: 90vh; max-height: 90dvh; inset: auto 0 0; margin: 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0}
+  .sop-phead,.sop-stage .sop-phead {padding: 18px 18px 15px}
+  .sop-pbody {padding: 15px 18px max(23px,env(safe-area-inset-bottom))}
+  .sop-stage .sop-phead h2 {font-size: 21px}
+  .sop-panel input.sop-field {font-size: 16px}
+  .sop-close {width: 36px; height: 36px}
+}
