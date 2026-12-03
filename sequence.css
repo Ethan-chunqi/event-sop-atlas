@@ -211,6 +211,22 @@
 }
 .seq-gate > :first-child:not(:only-child) {flex: none; color: #3a6550; font-weight: 655}
 .seq-gate p {margin: 0}
+.example-disclosure {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 10px;
+  border: 1px solid #cdded4; border-radius: 7px; background: #f5f9f6; color: #355747;
+}
+.example-disclosure summary {cursor: pointer; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere}
+.example-disclosure summary strong {margin-inline: 4px 9px}
+.example-disclosure summary small {color: #64786a; white-space: nowrap}
+.example-disclosure summary:focus-visible {outline: 2px solid #36866b; outline-offset: 2px}
+.example-disclosure[open] > .example-steps,.example-disclosure[open] > .example-book {margin-top: 7px}
+.book-group > .example-disclosure {margin-top: 14px}
+.example-book .book-stage {margin-top: 6px; padding-top: 7px}
+.example-sheet {border: 0; padding: 3px 0; color: #27634e; background: transparent; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer}
+.seq-options,.flow-options {display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:4px 8px; border-inline-start:2px solid #91b5a4}
+.flow-options {align-items:stretch; max-width:100%; box-sizing:border-box; border:1px dashed #afc4b7; border-radius:7px}
+.flow-selected {align-self:center; color:#587263; font-size:12px}
+.graph-node.stage > span:last-child {min-width:0; overflow:hidden; text-overflow:ellipsis}
 @media (max-width: 980px) {
   .seq-lane {grid-template-columns: minmax(50px,5.4em) minmax(0,1fr); column-gap: 7px}
   .seq-track {column-gap: 4px}
@@ -234,6 +250,7 @@
   .seq-lane-label {gap: 5px; margin: 1px 0 2px; font-size: 11px}
   .seq-lane-label::before {width: 6px}
   .seq-track {column-gap: 0; row-gap: 5px; padding: 0}
+  .seq-track.seq-options {gap: 5px; padding-inline-start: 7px}
   .seq-node {max-width: calc(100% - 14px); min-height: 39px; padding: 4px 7px; gap: 2px}
   .seq-node strong {font-size: 12px}
   .seq-node small {font-size: 10px}

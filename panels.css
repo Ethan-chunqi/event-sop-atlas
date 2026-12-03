@@ -42,6 +42,19 @@
 .sop-count {font: 500 12px/1.4 ui-monospace,monospace; color: var(--sop-muted)}
 .sop-task {display: flex; align-items: flex-start; gap: 11px; margin: 0; padding: 11px 0; border-bottom: 1px solid #ebefec; font-size: 14px; line-height: 1.7; cursor: pointer; overflow-wrap: anywhere}
 .sop-task:last-child {border-bottom: 0}
+.sop-task:has(.sop-supply-choice), .task-label:has(.sop-supply-choice) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 14px;
+}
+.sop-supply-choice {
+  grid-column: 2; grid-row: 1; max-width: 100%; padding: 5px 8px;
+  font: inherit; font-size: 14px; color: #255747; background: #f4f8f5;
+  border: 1px solid #b7cec1; border-radius: 6px;
+}
+.sop-supply-choice + span {grid-column: 1; grid-row: 1}
+@media (max-width: 520px) {
+  .sop-task:has(.sop-supply-choice), .task-label:has(.sop-supply-choice) {grid-template-columns: minmax(0, 1fr)}
+  .sop-supply-choice {grid-column: 1; grid-row: 2; justify-self: start; min-height: 36px}
+}
 .sop-task input {flex: none; width: 17px; height: 17px; margin: 4px 0 0; accent-color: var(--sop-green); cursor: pointer}
 .sop-task input:checked + span {color: #6b7974; text-decoration: line-through}
 .sop-output {margin: 0; padding: 12px 14px; border: 1px solid #dcebe2; border-radius: 9px; color: #2d584a; background: #f1f7f3; font-size: 14px; line-height: 1.65}

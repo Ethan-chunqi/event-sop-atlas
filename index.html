@@ -13,6 +13,11 @@
   <link rel="stylesheet" href="panels.css?v=routes2">
   <link rel="stylesheet" href="sequence.css">
   <link rel="stylesheet" href="progressive.css?v=routes2">
+  <link rel="stylesheet" href="studio-canvas.css">
+  <link rel="stylesheet" href="studio-people.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="dispatch.css">
+  <link rel="stylesheet" href="personal.css">
 </head>
 <body>
   <svg class="shell-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -21,86 +26,88 @@
     <symbol id="ws-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 4.7 4.7"/></symbol>
     <symbol id="ws-folder" viewBox="0 0 24 24"><path d="M3.5 8V6.5c0-1 .8-1.7 1.7-1.7h4.4l2 2h7.2c1 0 1.8.8 1.8 1.8v9c0 1-.8 1.7-1.8 1.7H5.2c-.9 0-1.7-.7-1.7-1.7z"/></symbol>
     <symbol id="ws-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
-    <symbol id="ws-map" viewBox="0 0 24 24"><rect x="2.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="3.5" width="5" height="5" rx="1.2"/><rect x="16" y="15.5" width="5" height="5" rx="1.2"/><path d="M7.5 12H10c1.5 0 2-.6 2-2V8c0-1.3.7-2 2-2h2M10 12c1.5 0 2 .6 2 2v2c0 1.3.7 2 2 2h2"/></symbol>
-    <symbol id="ws-list" viewBox="0 0 24 24"><path d="m3 6 1.4 1.4L7 4.6M10 6h10M3 12l1.4 1.4L7 10.6M10 12h10M3 18l1.4 1.4L7 16.6M10 18h10"/></symbol>
     <symbol id="ws-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="ws-branch" viewBox="0 0 24 24"><circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="6.5" r="2"/><path d="M6.5 7.5v9M7 14c7 0 10.5-1.5 10.5-5.5"/></symbol>
   </svg>
   <a class="skip-main" href="#mainTitle">跳至工作区</a>
   <div class="workspace-app">
     <header class="workspace-topbar">
       <div class="workspace-brand">
-        <button id="mobileNavButton" class="mobile-nav-button" type="button" aria-label="打开工作分支导航" aria-controls="sidebar">
+        <button id="mobileNavButton" class="mobile-nav-button" type="button" aria-label="打开工作导航" aria-controls="sidebar">
           <svg class="ws-icon" aria-hidden="true"><use href="#ws-menu"/></svg>
         </button>
-        <svg class="workspace-logo" viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="9" fill="#095554"/>
-          <path d="M11 12h14v12H11z" fill="none" stroke="#a4dace" stroke-width="1.8"/>
-          <g fill="#fff"><rect x="7.7" y="8.5" width="6.7" height="6.7" rx="1.7"/><rect x="21.5" y="8.5" width="6.7" height="6.7" rx="1.7"/><rect x="7.7" y="20.8" width="6.7" height="6.7" rx="1.7"/></g>
-          <rect x="21.5" y="20.8" width="6.7" height="6.7" rx="1.7" fill="#85e1c7"/>
+        <svg class="workspace-logo" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#baf6d7"/>
+          <g stroke="#163f39" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m10 26 8-14 6 15 6-14"/><circle cx="10" cy="26" r="2" fill="#163f39"/><circle cx="18" cy="12" r="2" fill="#163f39"/><circle cx="24" cy="27" r="2" fill="#163f39"/><circle cx="30" cy="13" r="2" fill="#163f39"/></g>
         </svg>
         <span class="workspace-brand-name">活动工作台</span>
       </div>
       <div class="workspace-topline">
-        <nav class="workspace-crumb" aria-label="面包屑">
-          <span>工作空间</span><span aria-hidden="true" class="workspace-crumb-slash">/</span><strong>活动 SOP</strong>
+        <nav class="dispatch-modes" aria-label="分配方式">
+          <a id="modeEvents" href="#events" aria-current="page">按事件分配</a>
+          <a id="modePeople" href="#people">按个人分配</a>
         </nav>
         <div class="directory-actions">
-          <button type="button" id="contactsButton" class="directory-button"><svg class="ws-icon" aria-hidden="true"><use href="#ws-team"/></svg>找对接人</button>
-        <button type="button" id="searchButton" class="workspace-search" aria-label="搜索节点或人名">
-          <svg class="ws-icon" aria-hidden="true"><use href="#ws-search"/></svg><span>搜索节点或人名</span>
-        </button>
+          <button type="button" id="searchButton" class="workspace-search" aria-label="搜索节点或人名">
+            <svg class="ws-icon" aria-hidden="true"><use href="#ws-search"/></svg><span>搜索节点或人名</span><kbd aria-hidden="true">⌘ K</kbd>
+          </button>
+          <button type="button" id="contactsButton" class="directory-button"><span id="teamAvatars" class="team-avatars" aria-hidden="true"></span><svg class="ws-icon" aria-hidden="true"><use href="#ws-team"/></svg>人员库</button>
         </div>
       </div>
     </header>
     <div class="workspace-body">
       <aside id="sidebar" class="workspace-sidebar" aria-label="工作导航">
         <div class="sidebar-contents">
+          <nav class="branch-section" aria-labelledby="branchLabel">
+            <h2 id="branchLabel" class="sidebar-caption">流程导航</h2>
+            <div id="branchNav" class="workspace-branch-nav"></div>
+          </nav>
+        </div>
           <section class="book-section" aria-labelledby="bookLabel">
-            <h2 id="bookLabel" class="sidebar-caption">当前执行本</h2>
+            <div class="book-head"><h2 id="bookLabel" class="sidebar-caption">当前执行本</h2>
+            <button type="button" id="newProjectButton" class="book-create" title="新建执行本" aria-label="新建执行本"><svg class="ws-icon" aria-hidden="true"><use href="#ws-plus"/></svg></button></div>
             <button type="button" id="projectButton" class="workspace-book" aria-label="选择当前执行本">
               <span class="workspace-book-icon"><svg class="ws-icon" aria-hidden="true"><use href="#ws-folder"/></svg></span>
               <span id="projectName" class="workspace-book-name">通用模板</span>
               <svg class="ws-icon workspace-book-chevron" aria-hidden="true"><use href="#ws-chevron"/></svg>
             </button>
           </section>
-          <nav class="branch-section" aria-labelledby="branchLabel">
-            <h2 id="branchLabel" class="sidebar-caption">流程导航</h2>
-            <div id="branchNav" class="workspace-branch-nav"></div>
-          </nav>
-        </div>
         <div class="workspace-progress" aria-label="当前执行进度">
           <div class="workspace-progress-line"><span id="progressCaption">执行本记录</span><span id="progressText">0%</span></div>
           <div class="workspace-progress-track" aria-hidden="true"><div id="progressFill"></div></div>
         </div>
       </aside>
-      <button type="button" id="sidebarScrim" class="workspace-scrim" aria-label="关闭工作分支导航" tabindex="-1"></button>
+      <button type="button" id="sidebarScrim" class="workspace-scrim" aria-label="关闭工作导航" tabindex="-1"></button>
       <main class="workspace-main">
         <header class="workspace-heading">
           <div class="workspace-title-group">
-            <button type="button" id="backToRoutes" class="route-back" hidden>‹ 返回活动总图</button>
-            <h1 id="mainTitle" tabindex="-1">活动路线脑图</h1>
-            <p id="mainSubtitle">先选参加主办方活动或自办边会，再沿分支进入对应工作单。</p>
+            <button type="button" id="backToRoutes" class="route-back" hidden>‹ 返回事件流程</button>
+            <h1 id="mainTitle" tabindex="-1">事件流程</h1>
+            <p id="mainSubtitle">选择本次活动的参与方式，打开对应的活动脑图。</p>
           </div>
           <div class="workspace-actions">
-            <div id="workspaceViews" hidden class="workspace-views" role="group" aria-label="工作区视图">
-              <button type="button" id="navMap" data-view="map" aria-pressed="true"><svg class="ws-icon" aria-hidden="true"><use href="#ws-map"/></svg>脑图</button>
-              <button type="button" id="navList" data-view="list" aria-pressed="false"><svg class="ws-icon" aria-hidden="true"><use href="#ws-list"/></svg>清单</button>
-            </div>
-            <button type="button" id="newProjectButton" class="workspace-new"><svg class="ws-icon" aria-hidden="true"><use href="#ws-plus"/></svg>新建执行本</button>
+            <button type="button" id="editMapButton" class="workspace-new" aria-pressed="false" hidden>
+              <svg class="ws-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l5-1L20 8a2.5 2.5 0 0 0-4-4L5 15z"/></svg><span id="editMapLabel">编辑脑图</span>
+            </button>
           </div>
         </header>
+        <label id="mobilePersonPicker" class="dispatch-person-picker" hidden>
+          <span>查看人员</span><select id="personalSelect"></select>
+        </label>
         <section id="mapView" class="workspace-view" aria-label="活动执行脑图"></section>
-        <section id="listView" class="workspace-view" aria-label="活动 SOP 执行清单" hidden></section>
       </main>
     </div>
   </div>
   <div id="overlayRoot"></div>
   <script defer src="data.js?v=routes2"></script>
   <script defer src="organizer.js?v=routes2"></script>
-  <script defer src="route-map.js?v=routes2"></script>
+  <script defer src="interview.js"></script>
   <script defer src="panels.js?v=routes2"></script>
-  <script defer src="progressive.js?v=routes2"></script>
-  <script defer src="app.js?v=routes2"></script>
+  <script defer src="team-profiles.js"></script>
+  <script defer src="studio-model.js"></script>
+  <script defer src="studio-people.js"></script>
+  <script defer src="studio-canvas.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="personal.js"></script>
+  <script defer src="app.js?v=studio"></script>
 </body>
 </html>

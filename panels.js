@@ -2,6 +2,12 @@
   'use strict';
   const storageKey = 'event-sop-atlas.books.v1';
   const templateName = '通用模板';
+  const supplyOptions = ['场地提供', '团队自备', '不安排'];
+  const legacyFleetActions = new Map([
+    ['vip-fleet/0', 'vip-fleet-rental/0'],
+    ['vip-fleet/1', 'vip-fleet-art/0'],
+    ['vip-fleet/2', 'vip-fleet-install/0'],
+  ]);
   const nodes = new Map();
   const scopeNodes = new Map();
   let scopeLabel = '';
@@ -27,6 +33,11 @@
       const state = JSON.parse(raw);
       if (!Array.isArray(state.books)) return;
       books = state.books.filter(b => b && typeof b.id === 'string' && typeof b.name === 'string' && Array.isArray(b.done));
+      for (const book of books) {
+        if (book.done.some(key => legacyFleetActions.has(key))) {
+          book.done = [...new Set(book.done.map(key => legacyFleetActions.get(key) ?? key))];
+        }
+      }
       activeId = books.some(b => b.id === state.activeId) ? state.activeId : null;
     } catch { storageAvailable = false; }
   }
@@ -41,6 +52,33 @@
   function active() { return books.find(book => book.id === activeId); }
   function projectName() { return active()?.name || templateName; }
   function isDone(stageId, index) { return Boolean(active()?.done.includes(stageId + '/' + index)); }
+  function syncControl(input) {
+    const {stage, index} = input.dataset;
+    const done = isDone(stage, index);
+    if (input.tagName === 'SELECT') {
+      input.value = done ? active().supplyAnswers?.[stage + '/' + index] || '已确认' : '';
+    } else input.checked = done;
+  }
+  function actionControl(stage, index) {
+    const supply = stage.supplyItems?.[index];
+    const input = el(supply ? 'select' : 'input');
+    input.dataset.stage = stage.id;
+    input.dataset.index = index;
+    if (supply) {
+      input.className = 'sop-supply-choice';
+      input.setAttribute('aria-label', supply + '供应安排');
+      for (const value of ['', ...supplyOptions, '已确认']) {
+        const option = el('option', '', value || '待确认');
+        option.value = value;
+        // A draft checked before supply choices existed has no recorded supplier.
+        if (value === '已确认') option.hidden = option.disabled = true;
+        input.append(option);
+      }
+    } else input.type = 'checkbox';
+    syncControl(input);
+    input.addEventListener('change', () => toggle(stage.id, index, supply ? input.value : undefined));
+    return input;
+  }
   function newBook(name) {
     const id = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
     books.push({ id, name, done: [] });
@@ -58,13 +96,21 @@
     (dialog || root).append(box);
     window.setTimeout(() => box.remove(), 4200);
   }
-  function toggle(stageId, index) {
-    const stage = nodes.get(stageId)?.s;
+  function toggle(stageId, index, answer) {
+    const stage = scopeNodes.get(stageId)?.s;
     if (!stage || !Number.isInteger(index) || index < 0 || index >= stage.tasks.length) return;
+    if (answer !== undefined && (!stage.supplyItems?.[index] || (answer !== '' && !supplyOptions.includes(answer)))) return;
     const create = !active();
+    if (create && answer === '') return;
     if (create) newBook(nextName('我的活动'));
-    const done = active().done, key = stageId + '/' + index, pos = done.indexOf(key);
-    if (pos === -1) done.push(key); else done.splice(pos, 1);
+    const book = active(), done = book.done, key = stageId + '/' + index, pos = done.indexOf(key);
+    const complete = answer === undefined ? pos === -1 : Boolean(answer);
+    if (answer) {
+      book.supplyAnswers ??= {};
+      book.supplyAnswers[key] = answer;
+    } else if (book.supplyAnswers) delete book.supplyAnswers[key];
+    if (complete && pos === -1) done.push(key);
+    else if (!complete && pos !== -1) done.splice(pos, 1);
     save();
     if (!storageAvailable) toast('浏览器未能保存更改，本次进度仅在当前页面有效。');
     else if (create) toast('已创建「' + projectName() + '」，进度已保存到本机。');
@@ -111,9 +157,12 @@
     return box;
   }
   function stageContacts(stage) {
-    return (stage.contacts || []).map(([duty, person]) => {
+    return (stage.contacts || []).map(([duty, person, mode]) => {
       const names = Array.isArray(person) ? person : [person];
-      return { duty, names, label: names.join(' 或 ') };
+      const label = mode === 'joint' && names.length > 1
+        ? names.slice(0, -1).join('、') + ' 和 ' + names.at(-1)
+        : names.join(' 或 ');
+      return { duty, names, label };
     });
   }
   function branchLabel(b) {
@@ -130,33 +179,42 @@
     if (!item) return;
     const { s, b, i } = item;
     const body = panel('stage', s.title, [scopeLabel || b.scopeLabel, b.title, '步骤 ' + String(i + 1).padStart(2, '0')].filter(Boolean).join(' / '));
+    dialog.dataset.stageId=id;
     const meta = el('div', 'sop-role');
     meta.append(el('span', '', '负责角色'), el('strong', '', s.owner));
     body.append(meta);
+    const mentions = window.SOPStudioPeople.mentions();
     if (s.contacts?.length) {
       const contactBlock = section('事项与对接人');
       const pairs = el('dl', 'sop-contact-pairs');
       for (const { duty, label } of stageContacts(s)) {
-        pairs.append(el('dt', '', duty), el('dd', '', label));
+        const contacts = el('dd');mentions.paint(contacts,label,true);
+        pairs.append(el('dt', '', duty), contacts);
       }
       contactBlock.append(pairs);
       body.append(contactBlock);
     }
-    const work = section('执行动作');
+    const work = section(s.optional ? '按需执行' : '执行动作');
     const count = el('span', 'sop-count');
     work.firstChild.append(count);
     const inputs = s.tasks.map((task, idx) => {
-      const row = el('label', 'sop-task'), input = el('input');
-      input.type = 'checkbox';
-      input.addEventListener('change', () => toggle(id, idx));
-      row.append(input, el('span', '', task));
+      const row = el('label', 'sop-task'), input = actionControl(s, idx);
+      const text = el('span');mentions.paint(text,task);row.append(input,text);
       work.append(row);
       return input;
     });
     const output = section('交付物');
-    output.append(el('p', 'sop-output', s.output));
-    body.append(work, output);
-    for (const [label, ids] of [['上游节点', item.needs], ['下游节点', item.next]]) {
+    const deliverable = el('p','sop-output');mentions.paint(deliverable,s.output);output.append(deliverable);
+    if(inputs.length) body.append(work);
+    if(s.details){
+      const details=section('节点说明'),note=el('p','sop-output');mentions.paint(note,s.details);details.append(note);body.append(details);
+    }
+    if(s.output)body.append(output);
+    for (const [label, ids] of [
+      ['上游节点', item.needs], ['下游节点', item.next],
+      ['按本场选用的渠道接收发布记录', item.optionalInputs],
+      ['渠道启用后交给', item.optionalOutputs],
+    ]) {
       const connected = (ids || []).map(key => scopeNodes.get(key)).filter(Boolean);
       if (!connected.length) continue;
       const links = section(label), chips = el('div', 'sop-chips');
@@ -168,11 +226,11 @@
       links.append(chips); body.append(links);
     }
     const note = el('p', 'sop-storage-note');
-    body.append(note);
+    if(inputs.length) body.append(note);
     updatePanel = () => {
-      inputs.forEach((input, idx) => { input.checked = isDone(id, idx); });
-      count.textContent = inputs.filter(input => input.checked).length + ' / ' + inputs.length;
-      note.textContent = !storageAvailable ? '浏览器未能保存更改，本次进度仅在当前页面有效。' : active() ? '「' + projectName() + '」的进度保存在本机浏览器。' : '首次勾选会创建「' + nextName('我的活动') + '」执行本，进度保存在本机浏览器。';
+      inputs.forEach(syncControl);
+      count.textContent = inputs.filter((_, idx) => isDone(id, idx)).length + ' / ' + inputs.length;
+      note.textContent = !storageAvailable ? '浏览器未能保存更改，本次进度仅在当前页面有效。' : active() ? '「' + projectName() + '」的进度保存在本机浏览器。' : '首次记录会创建「' + nextName('我的活动') + '」执行本，进度保存在本机浏览器。';
     };
     updatePanel();
   }
@@ -300,7 +358,7 @@
     scopeLabel = contextLabel;
     scopeNodes.clear();
     branches.forEach(b => b.stages.forEach((s, i) => {
-      if (!scopeNodes.has(s.id)) scopeNodes.set(s.id, { b, s, i, needs: [], next: [] });
+      if (!scopeNodes.has(s.id)) scopeNodes.set(s.id, { b, s, i, needs: [], next: [], optionalInputs: [], optionalOutputs: [] });
     }));
     function connect(from, to) {
       const src = scopeNodes.get(from), dest = scopeNodes.get(to);
@@ -312,6 +370,16 @@
       (s.needs || []).forEach(id => connect(id, s.id));
       (s.next || []).forEach(id => connect(s.id, id));
     });
+    for (const target of scopeNodes.values()) {
+      for (const id of new Set(target.s.optionalParents || [])) {
+        const source = scopeNodes.get(id);
+        if (!source || source === target || target.needs.includes(id)) continue;
+        target.optionalInputs.push(id);
+        source.optionalOutputs.push(target.s.id);
+      }
+    }
+    const stageId=dialog?.dataset.stageId;
+    if(stageId){if(scopeNodes.has(stageId))openStage(stageId);else close()}
   }
   function init(options) {
     root = document.getElementById('overlayRoot');
@@ -329,5 +397,5 @@
       }
     });
   }
-  window.SOPPanels = { init, setScope, openStage, search, contacts, projects, newProject, isDone, toggle, projectName };
+  window.SOPPanels = { init, setScope, openStage, search, contacts, projects, newProject, isDone, toggle, actionControl, syncControl, projectName };
 })();
